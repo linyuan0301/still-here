@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>still here</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #fafaf8;
+      color: #1a1a1a;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 60px 40px 80px;
+    }
+
+    header {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: #1a1a1a;
+      margin-bottom: 120px;
+      align-self: flex-start;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .check-in {
+      width: 160px;
+      height: 160px;
+      border: 1px solid #1a1a1a;
+      background: transparent;
+      color: #1a1a1a;
+      font-family: inherit;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .check-in:hover:not(:disabled) {
+      background: #1a1a1a;
+      color: #ffffff;
+    }
+
+    .check-in:disabled {
+      cursor: default;
+    }
+
+    .check-in .time-label {
+      font-size: 12px;
+      opacity: 0.6;
+    }
+
+    .dots {
+      margin-top: 100px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 510px; /* 30 dots * 8px + 29 gaps * 6px = 240+174 = 414, let's be generous */
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      position: relative;
+      cursor: default;
+    }
+
+    .dot::after {
+      content: attr(data-date);
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a1a;
+      color: #ffffff;
+      font-size: 11px;
+      white-space: nowrap;
+      padding: 3px 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .dot:hover::after {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>still here</header>
+  <main>
+    <button class="check-in" id="btn">在</button>
+  </main>
+  <div class="dots" id="dots"></div>
+
+  <script>
+    const KEY = 'still-here-logs';
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      const h = String(d.getHours()).padStart(2, '0');
+      const m = String(d.getMinutes()).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function formatDateCN(dateStr) {
+      const [y, mo, d] = dateStr.split('-');
+      return `${y}年${Number(mo)}月${Number(d)}日`;
+    }
+
+    function loadLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem(KEY, JSON.stringify(logs));
+    }
+
+    function render() {
+      const logs = loadLogs();
+      const t = today();
+      const btn = document.getElementById('btn');
+      const dotsEl = document.getElementById('dots');
+
+      const todayLog = logs.find(l => l.date === t);
+
+      if (todayLog) {
+        btn.disabled = true;
+        btn.innerHTML = `在<span class="time-label">今天 ${formatTime(todayLog.ts)}</span>`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = '在';
+      }
+
+      dotsEl.innerHTML = '';
+      logs.forEach(log => {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dot.setAttribute('data-date', formatDateCN(log.date));
+        dotsEl.appendChild(dot);
+      });
+    }
+
+    document.getElementById('btn').addEventListener('click', () => {
+      const t = today();
+      const logs = loadLogs();
+      if (logs.find(l => l.date === t)) return;
+      logs.push({ ts: Date.now(), date: t });
+      saveLogs(logs);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
